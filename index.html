@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<title>Pemindai Ollie</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<style>
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;background:#16240f;color:#fff;font:17px/1.45 system-ui,sans-serif;display:flex;flex-direction:column}
+#cam{position:relative;flex:1;min-height:0;overflow:hidden;display:grid;place-items:center}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#box{position:absolute;inset:32% 8%;border:4px solid #f08a2c;border-radius:16px}#box.ok{border-color:#7ddc5a;background:#7ddc5a33}
+button{font:700 19px system-ui,sans-serif;min-height:54px;padding:10px 26px;border:0;border-radius:14px;background:#f08a2c;color:#1c2f17}
+#start{position:relative}[hidden]{display:none!important}
+#info{background:#fffcf5;color:#1c2f17;padding:16px 18px;display:grid;gap:10px;border-radius:20px 20px 0 0}
+#a{font-size:22px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}#b{font-size:17px}.bad{color:#b3162f}
+</style></head><body>
+<div id="cam"><video id="v" playsinline muted hidden></video><div id="box"></div><button id="start">Nyalakan kamera</button></div>
+<div id="info" aria-live="polite"><div id="a">Pemindai Ollie</div><div id="b">Tekan Nyalakan kamera, lalu arahkan barcode ke dalam kotak.</div><button id="done" hidden>Selesai, kembali ke kasir</button></div>
+<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+<script>
+{
+/* Halaman ini hanya membaca barcode lalu mengirim kodenya ke kasir. Tidak menyimpan data toko. */
+const $=i=>document.getElementById(i),kasir=window.opener,sesi=location.hash.slice(1);
+const say=(a,b,bad)=>{$('a').textContent=a;$('b').textContent=b;$('a').className=bad?'bad':''};
+let ac;const beep=ok=>{try{ac??=new AudioContext;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=ok?1250:280;g.gain.value=.12;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.12)}catch{}try{navigator.vibrate?.(ok?60:200)}catch{}};
+let wait;const send=k=>{if(!kasir||!sesi){beep(true);say('Terbaca: '+k,'Kamera berfungsi. Salin alamat halaman ini dan kirim ke chat Claude.');return}
+  if(kasir.closed){beep(false);return say('Kasir sudah tertutup','Buka lagi kasirnya, lalu tekan Scan langsung.',true)}
+  say(k,'Mengirim ke kasir…');kasir.postMessage({ollie:sesi,kode:k},'*');clearTimeout(wait);wait=setTimeout(()=>{beep(false);say(k+' belum diterima kasir','Kembali ke kasir, lalu tekan Scan langsung lagi.',true)},5000)};
+addEventListener('message',e=>{const d=e.data;if(!kasir||e.source!==kasir||d?.ollie!==sesi||!d.a)return;clearTimeout(wait);beep(!d.bad);say(String(d.a),String(d.b||''),!!d.bad)});
+if(kasir&&sesi){$('done').hidden=false;kasir.postMessage({ollie:sesi,siap:1},'*')}
+$('done').onclick=()=>{stop();window.close();say('Selesai','Tutup tab ini untuk kembali ke kasir.')};
+const FM=['code_128','ean_13','ean_8','upc_a','upc_e','code_39'],cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+let det,zr,stream,timer,seen='',at=0;
+const prep=(async()=>{try{const s=await BarcodeDetector.getSupportedFormats(),f=FM.filter(x=>s.includes(x));if(f.includes('code_128'))det=new BarcodeDetector({formats:f})}catch{}})();
+const zx=()=>{if(!window.ZXing)return null;const Z=ZXing,F=Z.BarcodeFormat;if(!zr){zr=new Z.MultiFormatReader;zr.setHints(new Map([[Z.DecodeHintType.POSSIBLE_FORMATS,[F.CODE_128,F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.CODE_39]],[Z.DecodeHintType.TRY_HARDER,true]]))}
+  try{return zr.decodeWithState(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(cv)))).getText()}catch{return null}};
+const read=async()=>{if(det)try{return(await det.detect(cv))[0]?.rawValue||null}catch{det=null}return zx()};
+async function tick(){const v=$('v');if(!stream)return;if(v.videoWidth){const w=v.videoWidth,h=v.videoHeight;cv.width=Math.min(1000,w);cv.height=cv.width*(h*.6)/w;cx.drawImage(v,0,h*.2,w,h*.6,0,0,cv.width,cv.height);
+  const c=(await read())?.trim(),n=Date.now();if(c&&stream){const baru=c!==seen||n-at>2000;seen=c;at=n;if(baru){send(c);$('box').className='ok';setTimeout(()=>$('box').className='',500)}}}timer=setTimeout(tick,130)}
+function stop(){clearTimeout(timer);stream?.getTracks().forEach(t=>t.stop());stream=null;$('v').srcObject=null;$('v').hidden=true;$('start').hidden=false}
+async function start(){say('Meminta izin kamera…','Pilih Izinkan jika ditanya.');try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}});const v=$('v');v.srcObject=stream;v.hidden=false;$('start').hidden=true;await v.play();await prep;say('Siap memindai','Arahkan barcode ke dalam kotak.');tick()}
+  catch(e){stop();say('Kamera belum bisa menyala',e.name==='NotAllowedError'?'Izin kamera ditolak. Ketuk ikon di kiri alamat, pilih Izin, lalu izinkan Kamera.':'Penyebab: '+(e.name||e),true)}}
+$('start').onclick=start;document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+navigator.permissions?.query({name:'camera'}).then(p=>{if(p.state==='granted')start()}).catch(()=>{});
+}
+</script></body></html>
