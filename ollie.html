@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <title>Ollie Second Stories</title>
-<!-- Versi pembeli 4 -->
+<!-- Versi pembeli 5 -->
 <script>const DATA="https://script.google.com/macros/s/AKfycbyJ0D2XSOG_z6qpPRBpf243oXltFdBmaFftVSJpJl5fBnbd5hfyIXE46BsctG7GkS6v/exec",AWAL=(new URLSearchParams(location.search).get('b')||'').slice(0,40),ALAMAT=location.origin+location.pathname</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Baju second pilihan dari Ollie Second Stories. Lihat barang yang masih tersedia.">
@@ -49,7 +49,7 @@ header{flex-direction:column;gap:6px;text-align:center;padding-top:10px;overflow
 <dialog id="dl" aria-labelledby="dn"><div class="d"><div class="g" id="dg" tabindex="0" aria-label="Foto barang"></div><div class="i"><h2 id="dn"></h2><div class="h" id="dh" style="font-size:26px"></div><p class="m" id="ds"></p><dl id="dd"></dl><p id="dx" style="white-space:pre-line"></p><button class="wa" id="dw">Masukkan keranjang</button><button id="dt">Tutup</button><button class="tl" id="db">Bagikan ke teman</button><p class="m" id="dm" role="status"></p></div></div></dialog>
 <div id="kb" class="l" hidden><div><span id="kn"></span><b id="kt"></b></div><button id="kl">Lihat keranjang</button></div>
 <dialog id="kd" aria-labelledby="kj"><form id="kf"><h2 id="kj">Keranjang Anda</h2><div id="ki"></div><div class="tt"><span>Total</span><span id="ks"></span></div><p class="m">Belum termasuk ongkos kirim.</p>
-<label>Nama Anda<input id="pn" autocomplete="name" maxlength="60" required></label><label>Cara terima<select id="pk"><option>Dikirim</option><option>Ambil di toko</option></select></label><label id="pw">Alamat lengkap<textarea id="pa" rows="3" maxlength="300" autocomplete="street-address" required></textarea></label>
+<label>Nama Anda (wajib diisi)<input id="pn" autocomplete="name" maxlength="60" required></label><label>No. telepon (wajib diisi)<input id="pt" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="081234567890" required></label><label>Cara terima<select id="pk"><option>Dikirim</option><option>Ambil di toko</option></select></label><label id="pw">Alamat lengkap (wajib diisi)<textarea id="pa" rows="3" maxlength="300" autocomplete="street-address" required></textarea></label>
 <p id="ke" class="m" role="status"></p><button class="wa" id="kp">Pesan lewat WhatsApp</button><button type="button" id="kx">Pilih barang lain</button><button type="button" class="tl" id="kk" hidden>Sudah terkirim, kosongkan keranjang</button></form></dialog>
 <script>
 {
@@ -85,9 +85,11 @@ const bukaK=()=>{if($('dl').open)$('dl').close();$('ke').textContent='';$('kk').
 $('dw').onclick=()=>{if(K.has(buka))return bukaK();K.set(buka,1);tombolK();barK();$('dm').textContent='Sudah masuk keranjang.'};
 $('kl').onclick=bukaK;$('kx').onclick=()=>$('kd').close();$('kd').onclick=e=>{if(e.target===$('kd'))$('kd').close()};
 $('ki').onclick=e=>{const d=e.target.dataset;if(d.h)K.delete(d.h);else if(d.q){const b=B.find(x=>x.k===d.k);K.set(d.k,Math.max(1,Math.min(b?.s||1,(K.get(d.k)||1)+ +d.q)))}else return;barK();if(!K.size)$('kd').close()};
+const telp=()=>{const d=$('pt').value.replace(/\D/g,'').replace(/^62/,'0');return/^0\d{8,13}$/.test(d)?d:''};$('pt').oninput=()=>$('pt').setCustomValidity('');
+const kosongK=()=>{for(const i of['pn','pa'])if($(i).required&&!$(i).value.trim()){$(i).value='';return}if($('pt').value&&!telp())$('pt').setCustomValidity('Nomor telepon belum benar. Contoh: 081234567890')};$('kp').onclick=kosongK;
 $('pk').onchange=()=>{const k=$('pk').value==='Dikirim';$('pw').hidden=!k;$('pa').required=k};
 $('kk').onclick=()=>{K.clear();barK();$('kd').close()};
-$('kf').onsubmit=e=>{e.preventDefault();const l=adaK();if(!l.length||!wa)return;const k=$('pk').value,t=['Halo Ollie Second Stories, saya mau pesan:','',...l.map((x,i)=>(i+1)+'. '+x.b.n+' ('+x.k+')'+(x.b.i.o.Ukuran?', ukuran '+x.b.i.o.Ukuran:'')+(x.q>1?', '+x.q+' pcs':'')+' - '+rp(x.b.p*x.q)),'','Total: '+rp(totalK())+' (belum ongkir)','','Nama: '+$('pn').value.trim(),'Cara terima: '+k,...(k==='Dikirim'?['Alamat: '+$('pa').value.trim()]:[]),'','Apakah barangnya masih ada?'].join('\n');
+$('kf').onsubmit=e=>{e.preventDefault();const l=adaK();if(!l.length||!wa||!telp()||!$('pn').value.trim())return;const k=$('pk').value,t=['Halo Ollie Second Stories, saya mau pesan:','',...l.map((x,i)=>(i+1)+'. '+x.b.n+' ('+x.k+')'+(x.b.i.o.Ukuran?', ukuran '+x.b.i.o.Ukuran:'')+(x.q>1?', '+x.q+' pcs':'')+' - '+rp(x.b.p*x.q)),'','Total: '+rp(totalK())+' (belum ongkir)','','Nama: '+$('pn').value.trim(),'No. telepon: '+telp(),'Cara terima: '+k,...(k==='Dikirim'?['Alamat: '+$('pa').value.trim()]:[]),'','Apakah barangnya masih ada?'].join('\n');
   window.open('https://wa.me/'+wa+'?text='+encodeURIComponent(t),'_blank','noopener');$('ke').textContent='WhatsApp sudah dibuka. Tekan kirim di sana supaya pesanan sampai ke toko. Barang belum dipesankan sampai toko membalas.';$('kk').hidden=false};
 $('dt').onclick=()=>$('dl').close();$('dl').onclick=e=>{if(e.target===$('dl'))$('dl').close()};$('dl').onclose=()=>{buka=null};
 $('db').onclick=async()=>{const b=B.find(x=>x.k===buka);if(!b)return;const u=alamat(b);if(navigator.share)try{return await navigator.share({title:b.n,text:b.n+', '+rp(b.p),url:u})}catch(e){if(e.name==='AbortError')return}let ok=false;try{await navigator.clipboard.writeText(u);ok=true}catch{const a=document.createElement('textarea');a.value=u;a.readOnly=true;a.style.cssText='position:fixed;top:0;opacity:0';$('dl').append(a);a.select();try{ok=document.execCommand('copy')}catch{}a.remove()}$('dm').textContent=ok?'Link barang sudah disalin.':u};
