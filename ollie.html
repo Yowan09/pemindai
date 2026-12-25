@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <title>Ollie Second Stories</title>
-<!-- Versi pembeli 14 -->
+<!-- Versi pembeli 15 -->
 <script>const DATA="https://script.google.com/macros/s/AKfycbyJ0D2XSOG_z6qpPRBpf243oXltFdBmaFftVSJpJl5fBnbd5hfyIXE46BsctG7GkS6v/exec",AWAL=(new URLSearchParams(location.search).get('b')||'').slice(0,40),ALAMAT=location.origin+location.pathname</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Baju second pilihan dari Ollie Second Stories. Lihat barang yang masih tersedia.">
@@ -164,6 +164,10 @@ const muat=async awal=>{try{const d=await minta('daftar');{const k=d.kurir||['J&
 /* selalu terbaru: diperiksa tiap menit selama halaman dilihat */
 const gantiB=b=>{bhs=b;try{localStorage.setItem('ollie-bahasa',b)}catch{}terapB();$('nt').hidden=true;$('ke').textContent=$('be').textContent='';isiNeg();if(dulu){isiKr();isiPilih();gambar();$('ft').textContent=T('Setiap barang jumlahnya terbatas. Pesanan yang tidak dibayar dalam 1 jam batal otomatis.')}tombolK();barK();gambarP();if(P?.st==='bayar')caraP()};
 for(const b of document.querySelectorAll('[data-b]'))b.onclick=()=>gantiB(b.dataset.b);
+/* halaman memperbarui dirinya: kalau di server ada versi lebih baru daripada yang tersimpan di browser, dimuat ulang sekali */
+const versiH=t=>+(/<!-- Versi pembeli (\d+) -->/.exec(t)?.[1]||0),VERSI=versiH(document.documentElement.outerHTML);let cekV=0;
+const baruV=async()=>{if(document.hidden||Date.now()-cekV<300000||!/^http/.test(location.protocol))return;cekV=Date.now();try{const v=versiH(await(await fetch(location.pathname+'?cek='+cekV,{cache:'no-store'})).text());if(v<=VERSI||document.querySelector('dialog[open]')||sessionStorage.getItem('ollie-versi')===String(v))return;sessionStorage.setItem('ollie-versi',v);const u=new URL(location.href);u.searchParams.set('v',v);location.replace(u)}catch{}};
+baruV();document.addEventListener('visibilitychange',baruV);setInterval(baruV,60000);
 let akhir=Date.now();const segar=()=>{if(!document.hidden&&Date.now()-akhir>(K.size?28000:55000)){akhir=Date.now();muat()}};document.addEventListener('visibilitychange',segar);setInterval(segar,10000);muat(1);
 }
 </script></body></html>
